@@ -2,11 +2,14 @@
 
 A production-ready Machine Learning system that predicts property sale prices using XGBoost, served through a FastAPI REST API with SHAP explainability, confidence intervals, and a web-based UI.
 
+> 🤖 **About This Project** — This project was built entirely through **AI-assisted development** as part of my learning journey in **AI building, prompt engineering, and agentic workflows**. Every component — from the ML pipeline to the API — was designed, iterated, and refined by working with AI agents across multiple sessions. Files like `house_price_v2_agent_handover.md` are part of that workflow, used to pass context between AI sessions (not between human team members).
+
 ---
 
 ## 📌 Table of Contents
 
 - [Overview](#overview)
+- [What I Learned](#what-i-learned)
 - [Features](#features)
 - [Project Structure](#project-structure)
 - [Tech Stack](#tech-stack)
@@ -15,7 +18,6 @@ A production-ready Machine Learning system that predicts property sale prices us
 - [API Reference](#api-reference)
 - [Data Flow](#data-flow)
 - [Running Tests](#running-tests)
-- [Screenshots](#screenshots)
 
 ---
 
@@ -27,6 +29,21 @@ This system takes property features as input (square footage, year built, neighb
 - SHAP-based explanations showing which features drove the prediction
 
 Built on the **Ames Housing Dataset** (2,919 records, 80+ features), this project covers the full ML lifecycle — from raw data ingestion to a live REST API.
+
+---
+
+## What I Learned
+
+This project was my hands-on playground for learning:
+
+- **Prompt Engineering** — Writing precise, structured prompts to guide AI in building real software
+- **Agentic Workflows** — Using AI agents across multi-session development with handover context files
+- **AI-Assisted Coding** — Collaborating with AI to architect, debug, and iterate on a full ML system
+- **ML Fundamentals** — Understanding the pipeline from raw data → feature engineering → model training → evaluation
+- **API Development** — Building and structuring a FastAPI backend with proper schemas and routes
+- **Software Engineering Practices** — Project structure, test writing, documentation, and Git workflows
+
+> The `house_price_v2_agent_handover.md`, `*PRD.md`, `*TRD.md`, and `*roadmap.md` files are documents generated during the AI-assisted development process — they capture requirements, technical decisions, and session context used to guide the AI across multiple conversations.
 
 ---
 
@@ -52,6 +69,12 @@ HousePricePrediction/
 ├── fix_data.py                # Generates synthetic Ames Housing dataset
 ├── housing.csv                # Raw dataset
 ├── requirements.txt           # Python dependencies
+│
+│   ── AI Development Documents ──
+├── house_price_prediction_PRD.md                    # Product requirements (AI-generated)
+├── house_price_prediction_TRD.md                    # Technical requirements (AI-generated)
+├── house_price_prediction_implementation_roadmap.md # Dev roadmap (AI-generated)
+├── house_price_v2_agent_handover.md                 # Agent session handover context
 │
 ├── api/                       # FastAPI backend
 │   ├── main.py                # App setup, CORS, routing
@@ -170,8 +193,8 @@ python run_server.py
 ```
 
 Server runs at: `http://localhost:8000`  
-API docs available at: `http://localhost:8000/docs`  
-Web UI available at: `http://localhost:8000`
+API docs at: `http://localhost:8000/docs`  
+Web UI at: `http://localhost:8000`
 
 ---
 
@@ -186,8 +209,6 @@ Returns server and model status.
   "model_loaded": true
 }
 ```
-
----
 
 ### `POST /api/predict`
 Submit property features and receive a price prediction.
@@ -257,24 +278,6 @@ pytest tests/test_shap.py
 
 ---
 
-## Training Pipeline Flow
-
-```
-run_training.py
-      ↓
-pipeline/runner.py
-      ↓
-[1] ingest.py     → Load data/raw/housing.csv
-[2] preprocess.py → Clean, encode, scale features
-[3] features.py   → Engineer new features
-[4] train.py      → Train main + quantile models
-[5] evaluate.py   → Generate metrics and plots
-      ↓
-Saves: models/*.pkl + outputs/*.png
-```
-
----
-
 ## License
 
 This project is open source and available under the [MIT License](LICENSE).
@@ -284,3 +287,5 @@ This project is open source and available under the [MIT License](LICENSE).
 ## Author
 
 **mdsa757** — [GitHub Profile](https://github.com/mdsa757)
+
+Built with curiosity, persistence, and a lot of prompting. 🚀
