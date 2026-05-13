@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>House Price Prediction V2</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --error: #ef4444;
+    --warning: #f59e0b;
+    --warning-bg: #fef3c7;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 2rem; margin: 0; display: flex; justify-content: center; }
+  .container { display: flex; gap: 2rem; max-width: 1200px; width: 100%; flex-wrap: wrap; }
+  .card { background: var(--card-bg); border-radius: 12px; padding: 2rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); flex: 1; min-width: 350px; border: 1px solid var(--border); }
+  h1 { margin-top: 0; font-size: 1.5rem; color: var(--text); border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  .form-group { display: flex; flex-direction: column; gap: 0.25rem; }
+  label { font-weight: 500; font-size: 0.9rem; }
+  input, select { padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+  input[type="range"] { padding: 0; }
+  .range-label { display: flex; justify-content: space-between; align-items: center; }
+  button { background: var(--primary); color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; width: 100%; }
+  button:hover { background: var(--primary-hover); }
+  button:disabled { opacity: 0.7; cursor: not-allowed; }
+  
+  .results { display: flex; flex-direction: column; gap: 1rem; }
+  .price-display { background: var(--bg); padding: 1.5rem; border-radius: 8px; text-align: center; border: 1px solid var(--border); }
+  .price-title { font-size: 1rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .price-value { font-size: 2.5rem; font-weight: bold; color: var(--primary); margin: 0; }
+  .confidence { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem; }
+  
+  .warning { background: var(--warning-bg); color: #854d0e; padding: 1rem; border-radius: 6px; font-size: 0.9rem; display: none; border: 1px solid #fcd34d; }
+  .error { color: var(--error); background: #fee2e2; padding: 1rem; border-radius: 6px; display: none; margin-bottom: 1rem; }
+  
+  .shap-container { flex-grow: 1; display: flex; flex-direction: column; }
+  canvas { width: 100%; height: 400px; margin-top: 1rem; }
+  
+  .loader { display: none; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 500; color: var(--primary); }
+  .spinner { border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  
+  @media (max-width: 768px) {
+    .container { flex-direction: column; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1>Property Features</h1>
+    <form id="predict-form">
+      <div class="error" id="error-msg"></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Above-Grade Living Area (sqft)</label>
+          <input type="number" name="GrLivArea" min="300" max="6000" value="1500" required>
+        </div>
+        <div class="form-group">
+          <div class="range-label">
+            <label>Overall Quality</label>
+            <span id="qual-val">5</span>
+          </div>
+          <input type="range" name="OverallQual" min="1" max="10" value="5" oninput="document.getElementById('qual-val').innerText = this.value">
+        </div>
+        <div class="form-group">
+          <label>Year Built</label>
+          <input type="number" name="YearBuilt" min="1900" max="2024" value="1990" required>
+        </div>
+        <div class="form-group">
+          <label>Total Basement (sqft)</label>
+          <input type="number" name="TotalBsmtSF" min="0" max="3000" value="800" required>
+        </div>
+        <div class="form-group">
+          <label>Garage Area (sqft)</label>
+          <input type="number" name="GarageArea" min="0" max="1500" value="400" required>
+        </div>
+        <div class="form-group">
+          <label>Full Bathrooms</label>
+          <input type="number" name="FullBath" min="0" max="5" value="2" required>
+        </div>
+        <div class="form-group">
+          <label>Half Bathrooms</label>
+          <input type="number" name="HalfBath" min="0" max="3" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>Exterior Quality</label>
+          <select name="ExterQual">
+            <option value="Ex">Excellent</option>
+            <option value="Gd">Good</option>
+            <option value="TA" selected>Typical/Avg</option>
+            <option value="Fa">Fair</option>
+            <option value="Po">Poor</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Kitchen Quality</label>
+          <select name="KitchenQual">
+            <option value="Ex">Excellent</option>
+            <option value="Gd">Good</option>
+            <option value="TA" selected>Typical/Avg</option>
+            <option value="Fa">Fair</option>
+            <option value="Po">Poor</option>
+          </select>
+        </div>
+      </div>
+      
+      <button type="submit" id="submit-btn">Predict Price</button>
+      <div class="loader" id="loader">
+        <div class="spinner"></div> Calculating...
+      </div>
+    </form>
+  </div>
+
+  <div class="card results" style="display: none;" id="results-card">
+    <h1>Prediction Results</h1>
+    <div class="warning" id="warning-msg"></div>
+    
+    <div class="price-display">
+      <div class="price-title">Estimated Sale Price</div>
+      <div class="price-value" id="price-val">--</div>
+      <div class="confidence" id="confidence-val">--</div>
+    </div>
+    
+    <div class="shap-container">
+      <h3>Feature Impact (SHAP)</h3>
+      <canvas id="shap-canvas" height="300"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('predict-form');
+  const btn = document.getElementById('submit-btn');
+  const loader = document.getElementById('loader');
+  const errorMsg = document.getElementById('error-msg');
+  const resultsCard = document.getElementById('results-card');
+  const warningMsg = document.getElementById('warning-msg');
+  const priceVal = document.getElementById('price-val');
+  const confidenceVal = document.getElementById('confidence-val');
+  const canvas = document.getElementById('shap-canvas');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    btn.style.display = 'none';
+    loader.style.display = 'flex';
+    errorMsg.style.display = 'none';
+    
+    try {
+      const response = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          GrLivArea: parseFloat(form.GrLivArea.value),
+          OverallQual: parseInt(form.OverallQual.value),
+          YearBuilt: parseInt(form.YearBuilt.value),
+          TotalBsmtSF: parseFloat(form.TotalBsmtSF.value),
+          GarageArea: parseFloat(form.GarageArea.value),
+          FullBath: parseInt(form.FullBath.value),
+          HalfBath: parseInt(form.HalfBath.value),
+          ExterQual: form.ExterQual.value,
+          KitchenQual: form.KitchenQual.value,
+        })
+      });
+      
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Prediction failed');
+      
+      // Update UI
+      resultsCard.style.display = 'flex';
+      
+      const formattedPrice = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(data.predicted_price);
+      priceVal.innerText = formattedPrice;
+      confidenceVal.innerText = '80% Interval: ' + data.confidence_interval;
+      
+      if (data.extrapolation_warning) {
+        warningMsg.style.display = 'block';
+        warningMsg.innerText = data.extrapolation_warning;
+      } else {
+        warningMsg.style.display = 'none';
+      }
+      
+      drawSHAP(data.shap_contributions);
+      
+    } catch (err) {
+      errorMsg.style.display = 'block';
+      errorMsg.innerText = err.message;
+    } finally {
+      btn.style.display = 'block';
+      loader.style.display = 'none';
+    }
+  });
+
+  function drawSHAP(contributions) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width = canvas.parentElement.clientWidth;
+    const h = canvas.height;
+    
+    ctx.clearRect(0, 0, w, h);
+    
+    const count = contributions.length;
+    const barHeight = 20;
+    const gap = (h - (count * barHeight)) / (count + 1);
+    
+    // Find max absolute shap value for scaling
+    let maxShap = 0;
+    contributions.forEach(c => {
+        if (Math.abs(c.shap_value) > maxShap) maxShap = Math.abs(c.shap_value);
+    });
+    
+    // Layout dims
+    const labelWidth = 120;
+    const valueWidth = 60;
+    const maxBarW = (w - labelWidth - valueWidth) / 2 - 20;
+    const centerX = labelWidth + maxBarW + 10;
+    
+    // Draw center line
+    ctx.beginPath();
+    ctx.moveTo(centerX, 0);
+    ctx.lineTo(centerX, h);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.stroke();
+    
+    ctx.font = '12px sans-serif';
+    ctx.textBaseline = 'middle';
+    
+    contributions.forEach((c, i) => {
+        const y = gap + i * (barHeight + gap);
+        const yCenter = y + barHeight / 2;
+        
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'right';
+        ctx.fillText(c.feature, labelWidth - 10, yCenter);
+        
+        const shap = c.shap_value;
+        const bw = (Math.abs(shap) / maxShap) * maxBarW;
+        
+        if (shap >= 0) {
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(centerX, y, bw, barHeight);
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#10b981';
+            ctx.fillText('+' + shap.toFixed(3), centerX + bw + 5, yCenter);
+        } else {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(centerX - bw, y, bw, barHeight);
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#ef4444';
+            ctx.fillText(shap.toFixed(3), centerX - bw - 5, yCenter);
+        }
+    });
+  }
+</script>
+
+</body>
+</html>
